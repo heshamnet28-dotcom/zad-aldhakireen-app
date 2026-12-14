@@ -15,7 +15,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Download APK
         run: curl -L -o zad.apk https://github.com/heshamnet28-dotcom/zad-aldhakireen-app/releases/latest/download/zad-aldhakireen.apk && ls -lh zad.apk
-      - name: Run emulator and record
+      - name: Run emulator and explore
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -26,28 +26,23 @@ jobs:
           script: |
             adb install -r zad.apk
             adb shell pm grant com.zad.dhakireen android.permission.POST_NOTIFICATIONS || true
-            adb shell am start -n com.zad.dhakireen/.MainActivity || adb shell monkey -p com.zad.dhakireen -c android.intent.category.LAUNCHER 1
+            adb shell pm grant com.zad.dhakireen android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.zad.dhakireen android.permission.ACCESS_COARSE_LOCATION || true
+            adb shell monkey -p com.zad.dhakireen -c android.intent.category.LAUNCHER 1
             sleep 8
-            adb exec-out screencap -p > shot1.png
-            adb shell uiautomator dump /sdcard/ui1.xml && adb pull /sdcard/ui1.xml ui1.xml || true
-            adb shell screenrecord --time-limit 55 /sdcard/tour.mp4 &
-            sleep 3
-            adb shell input swipe 540 1600 540 700 600
-            sleep 3
-            adb shell input swipe 540 700 540 1600 600
-            sleep 3
-            adb exec-out screencap -p > shot2.png
-            sleep 45
-            adb pull /sdcard/tour.mp4 tour.mp4 || true
+            adb shell input tap 542 1092
+            sleep 2
+            for i in 1 2 3 4 5 6 7 8 9 10; do adb exec-out screencap -p > step$i.png; adb shell uiautomator dump /sdcard/ui$i.xml; adb pull /sdcard/ui$i.xml ui$i.xml; adb shell input tap 540 1880; sleep 3; done
+            adb exec-out screencap -p > final.png
+            adb shell uiautomator dump /sdcard/uifinal.xml; adb pull /sdcard/uifinal.xml uifinal.xml
             ls -lh
-      - name: Upload recording
+      - name: Upload exploration
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zad-tour
+          name: zad-explore
           path: |
-            tour.mp4
-            shot1.png
-            shot2.png
-            ui1.xml
+            step*.png
+            ui*.xml
+            final.png
           if-no-files-found: warn
