@@ -18,25 +18,29 @@ def nodes(t):
     if t is None: return out
     for n in t.iter('node'):
         v=((n.get('text') or '')+' '+(n.get('content-desc') or '')).strip()
-        if v and n.get('bounds'): out.append((v,n.get('bounds'),n.get('package') or ''))
+        if v and n.get('bounds'): out.append((v,n.get('bounds'),n.get('clickable')=='true'))
     return out
 def screen():
-    ns=nodes(dump()); return ns, " | ".join(v for v,b,p in ns)
-def has(*subs):
-    _,j=screen(); return any(s in j for s in subs)
+    ns=nodes(dump()); return ns, " | ".join(v for v,b,c in ns)
 def find(texts,ymin=120,ymax=2280):
     ns,_=screen()
-    for txt in texts:
-        for v,b,p in ns:
-            if txt.lower() in v.lower():
-                x,y=center(b)
-                if ymin<y<ymax: return (txt,v,x,y)
+    # exact match first (clickable preferred), then substring; avoids
+    # tapping dialog title text or DON'T ALLOW when searching ALLOW
+    for exact in (True,False):
+        for txt in texts:
+            cands=[]
+            for v,b,c in ns:
+                ok = (v.strip().lower()==txt.lower()) if exact else (txt.lower() in v.lower())
+                if ok:
+                    x,y=center(b)
+                    if ymin<y<ymax: cands.append((0 if c else 1,txt,v,x,y))
+            if cands:
+                cands.sort(); _,txt,v,x,y=cands[0]; return (txt,v,x,y)
     return None
-def tap(x,y,wait=2.0):
+def tap(x,y,wait=1.8):
     print("TAPXY",x,y,flush=True); sh("adb","shell","input","tap",str(x),str(y)); time.sleep(wait)
-def swipe_up(wait=1.1): sh("adb","shell","input","swipe","540","1750","540","800","450"); time.sleep(wait)
-def swipe_down(wait=1.1): sh("adb","shell","input","swipe","540","800","540","1750","450"); time.sleep(wait)
-def back(wait=1.5): sh("adb","shell","input","keyevent","4"); time.sleep(wait)
+def swipe_up(wait=1.0): sh("adb","shell","input","swipe","540","1750","540","800","450"); time.sleep(wait)
+def back(wait=1.4): sh("adb","shell","input","keyevent","4"); time.sleep(wait)
 def in_app():
     out=sh("adb","shell","dumpsys","window","windows").stdout
     m=re.findall(r'mCurrentFocus=Window\{[^}]*? ([a-zA-Z0-9_.]+)/',out)
@@ -50,119 +54,119 @@ def ensure_app():
         print("REOPEN APP",flush=True)
         sh("adb","shell","monkey","-p","com.zad.dhakireen","-c","android.intent.category.LAUNCHER","1")
         time.sleep(4)
-def safe_back(wait=1.5):
+def safe_back(wait=1.4):
     back(wait); ensure_app()
-def tap_text(texts,wait=2.2,scrolls=2,label=""):
+def tap_text(texts,wait=2.0,scrolls=2,label=""):
     for i in range(scrolls+1):
         r=find(texts)
         if r: print("TAP",label,r,flush=True); tap(r[2],r[3],wait); return True
         if i<scrolls: swipe_up()
     print("NOTFOUND",label,texts,flush=True); shot(f"missing-{label}.png"); return False
-def step(label,x,y,wait=2.5):
-    _,before=screen(); tap(x,y,wait); _,after=screen()
-    print("STEP",label,"changed=",before!=after,after[:200],flush=True)
-    if before==after:
-        tap(x,y,wait); _,after2=screen()
-        print("STEP-RETRY",label,"changed=",before!=after2,after2[:200],flush=True)
-    shot(f"step-{label}.png")
 
 print(sh("adb","uninstall","com.zad.dhakireen").stdout,flush=True)
 print(sh("adb","install","-r","zad.apk").stdout,flush=True)
-# NO pre-granted permissions: onboarding must behave like a real first run
+# NO pre-granted permissions: real first-run onboarding
 
 subprocess.Popen(["adb","shell","screenrecord","--time-limit","178","/sdcard/tour3min.mp4"])
 time.sleep(1.2)
 sh("adb","shell","monkey","-p","com.zad.dhakireen","-c","android.intent.category.LAUNCHER","1")
 time.sleep(6); shot("01-start.png")
 
-# --- deterministic onboarding (proven coords, 1080x2400) ---
-step("lang-ar",542,1092,1.5)
-step("lang-next",540,1880,2.5)
-step("location",541,1969,3)
-# system permission dialog may appear: allow it
-if tap_text(["While using the app","أثناء استخدام التطبيق","Allow","السماح"],wait=2.5,scrolls=0,label="loc-perm"):
-    pass
-step("notifications",541,2013,3)
-if tap_text(["Allow","السماح"],wait=2.5,scrolls=0,label="notif-perm"):
-    pass
-# alarms settings screen
-_,j=screen(); print("AFTER-NOTIF",j[:300],flush=True); shot("04-after-notif.png")
-if "Alarms" in j or "reminders" in j or "المنبهات" in j:
-    tap(950,1072,2); shot("04-alarms-on.png"); back(2.5)
-# gender
-tap_text(["أخي المسلم"],wait=1.5,scrolls=0,label="gender")
-tap_text(["متابعة"],wait=2.5,scrolls=0,label="gender-next")
-# name
-_,j=screen(); print("NAME-SCREEN?",j[:200],flush=True)
-if "اكتب اسمك هنا" in j or "كيف نناديك" in j:
-    tap(540,1586,1.8)
-    for k in ["36","33","47","36","29","41"]:  # H E S H A M
-        sh("adb","shell","input","keyevent",k); time.sleep(0.35)
-    time.sleep(1); shot("04-name-typed.png")
-    if not has("Hesham"):
-        sh("adb","shell","input","text","Hesham"); time.sleep(1); shot("04-name-typed2.png")
-    back(1.2)  # hide keyboard only
-    tap(544,1883,3)  # متابعة
-    if has("كيف نناديك"):
-        tap(541,1993,3)  # تخطي
-# remaining onboarding buttons until home
-for i in range(8):
-    _,j=screen(); print("ONBOARD-TAIL",i,j[:250],flush=True); shot(f"04-tail{i}.png")
-    if "الرئيسية" in j and "الأذكار" in j and "متابعة" not in j: break
-    if not tap_text(["ابدأ الاستخدام","ابدأ","متابعة","التالي","حفظ","إنهاء","دخول التطبيق","تخطي"],wait=2.5,scrolls=0,label=f"tail{i}"):
-        break
-ensure_app(); time.sleep(1.5); shot("05-home.png")
-swipe_up(1.6); swipe_down(1.0)
-tap(972,2200,2)  # الرئيسية
+# --- onboarding state machine (coords from v5 dumps, 1080x2400) ---
+name_done=False
+for i in range(16):
+    _,j=screen(); print("ONBOARD",i,j[:220],flush=True)
+    if "الرئيسية" in j and "الأدوات" in j and "متابعة" not in j and "اختر اللغة" not in j:
+        print("HOME REACHED",flush=True); break
+    if "WHILE USING THE APP" in j:
+        tap(540,1434,2.5); shot("step-loc-perm.png"); continue
+    if "ALLOW" in j and "notifications" in j:
+        tap(540,1274,2.5); shot("step-notif-perm.png"); continue
+    if "Alarms" in j or "reminders" in j or "المنبهات" in j:
+        tap(950,1072,1.8); shot("step-alarms.png"); back(2.2); continue
+    if "اختر اللغة" in j:
+        tap(542,1092,1.2); tap(540,1880,2.5); shot("step-lang.png"); continue
+    if "تحديد الموقع" in j:
+        tap(541,1969,3); shot("step-location.png"); continue
+    if "التنبيهات" in j and "السماح بالتنبيهات" in j:
+        tap(541,2013,3); shot("step-notifications.png"); continue
+    if "حدد الجنس" in j:
+        tap(747,1333,1.2); tap(540,1810,2.5); shot("step-gender.png"); continue
+    if "كيف نناديك" in j:
+        if not name_done:
+            tap(540,1586,1.6)
+            for k in ["36","33","47","36","29","41"]:  # H E S H A M
+                sh("adb","shell","input","keyevent",k); time.sleep(0.3)
+            time.sleep(0.8); shot("step-name-typed.png")
+            back(1.0)  # hide keyboard only
+            name_done=True
+            tap(544,1883,2.5)  # متابعة
+        else:
+            tap(541,1993,2.5)  # تخطي
+        shot("step-name.png"); continue
+    if tap_text(["ابدأ الاستخدام","ابدأ","متابعة","التالي","حفظ","إنهاء","دخول التطبيق","تخطي"],wait=2.2,scrolls=0,label=f"tail{i}"):
+        shot(f"step-tail{i}.png"); continue
+    print("ONBOARD STUCK",flush=True); shot("missing-onboard.png"); break
+ensure_app(); time.sleep(1.2); shot("05-home.png")
+
+NAV={"home":(972,2180),"adhkar":(756,2180),"mushaf":(540,2180),"library":(324,2180),"tools":(108,2180)}
+def nav(k,wait=2.2):
+    ensure_app(); x,y=NAV[k]; tap(x,y,wait)
 
 # 1) Adhkar -> morning -> kursi counter
-tap(756,2200,2.5); shot("06-adhkar.png")
-if not tap_text(["أذكار الصباح"],wait=2.5,scrolls=1,label="morning"):
-    tap(930,430,2.5)
+nav("adhkar"); shot("06-adhkar.png")
+if not tap_text(["أذكار الصباح"],wait=2.2,scrolls=1,label="morning"):
+    tap(930,430,2.2)
 shot("07-morning.png")
-tap_text(["آية الكرسي","الكرسي"],wait=2,scrolls=4,label="kursi")
+tap_text(["آية الكرسي","الكرسي"],wait=1.6,scrolls=4,label="kursi")
 shot("08-kursi.png")
-for _ in range(3): tap(540,1780,0.9)
-swipe_up(1.6)
-for _ in range(2): tap(540,1780,0.9)
-shot("09-counter.png"); safe_back(1.5); tap(972,2200,2)
+for _ in range(3): tap(540,1780,0.8)
+swipe_up(1.4)
+for _ in range(2): tap(540,1780,0.8)
+shot("09-counter.png")
 
 # 2) Library -> prophets, hadith
-tap(324,2200,2.5); shot("10-library.png")
-tap_text(["قصص الأنبياء","الأنبياء"],wait=2.5,scrolls=1,label="prophets")
-shot("11-prophets.png"); tap(540,700,2.5); shot("12-prophet-item.png"); swipe_up(1.6)
-safe_back(1.5); safe_back(1.5); tap(324,2200,2)
-tap_text(["الأحاديث النبوية","أحاديث","الأحاديث"],wait=2.5,scrolls=2,label="hadith")
-shot("13-hadith.png"); tap(540,700,2.5); shot("14-hadith-item.png"); swipe_up(1.6)
-safe_back(1.5); tap(972,2200,2)
+nav("library"); shot("10-library.png")
+tap_text(["قصص الأنبياء","الأنبياء"],wait=2.2,scrolls=2,label="prophets")
+shot("11-prophets.png"); tap(540,700,2.2); shot("12-prophet-item.png"); swipe_up(1.4)
+safe_back(); nav("library")
+tap_text(["الأحاديث النبوية","الأحاديث","أحاديث"],wait=2.2,scrolls=3,label="hadith")
+shot("13-hadith.png"); tap(540,700,2.2); shot("14-hadith-item.png"); swipe_up(1.4)
 
 # 3) Mushaf
-tap(540,2200,2.5); shot("15-mushaf.png")
-tap_text(["الفاتحة","البقرة"],wait=2.5,scrolls=1,label="surah")
-shot("16-surah.png"); swipe_up(1.8); safe_back(1.5); tap(972,2200,2)
+nav("mushaf"); shot("15-mushaf.png")
+tap_text(["الفاتحة","البقرة"],wait=2.2,scrolls=1,label="surah")
+shot("16-surah.png"); swipe_up(1.6)
 
-# 4) Tools: audio/radio
-tap(108,2200,2.5); shot("17-tools.png")
-tap_text(["الصوتيات"],wait=2.5,scrolls=1,label="audio")
-shot("18-audio.png")
-tap_text(["الإذاعة","بث مباشر","راديو","المكتبة الصوتية"],wait=2.5,scrolls=2,label="radio")
-shot("19-radio.png"); time.sleep(1.2); safe_back(1.5); safe_back(1.5); tap(108,2200,2)
+# 4) Tools grid -> audio/radio (الصوتيات tile 151,466)
+nav("tools"); shot("17-tools.png")
+tap(151,466,2.2); shot("18-audio.png")
+tap_text(["الإذاعة","بث مباشر","راديو","المكتبة الصوتية"],wait=2.2,scrolls=1,label="radio")
+shot("19-radio.png"); time.sleep(1.0)
 
-# salawat + tasbih
-tap_text(["الصلاة على النبي","الصلاة على رسول"],wait=2.5,scrolls=3,label="salawat")
+# 5) Salawat + tasbih: search inside العبادات والمواسم then أنشطتي
+def find_in_tools(texts,label,wait=2.2):
+    for tile in [(929,844),(151,844)]:  # العبادات والمواسم, أنشطتي
+        nav("tools"); tap(tile[0],tile[1],2.2)
+        if tap_text(texts,wait=wait,scrolls=3,label=label+"-try"):
+            return True
+    shot(f"missing-{label}.png"); return False
+
+find_in_tools(["الصلاة على النبي","الصلاة على رسول"],"salawat")
 shot("20-salawat.png")
-for _ in range(3): tap(540,1500,0.8)
-shot("21-salawat-counter.png"); safe_back(1.5); tap(108,2200,2)
-tap_text(["التسبيح","السبحة"],wait=2.5,scrolls=3,label="tasbih")
-shot("22-tasbih.png")
-for _ in range(4): tap(540,1500,0.7)
-safe_back(1.5); tap(108,2200,2)
+for _ in range(3): tap(540,1500,0.7)
+shot("21-salawat-counter.png")
 
-# settings -> salawat notifications
-tap_text(["الإعدادات"],wait=2.5,scrolls=2,label="settings")
-shot("23-settings.png"); swipe_up(1.6)
-tap_text(["إشعارات الصلاة على النبي","الصلاة على النبي","إشعارات"],wait=2.5,scrolls=3,label="salawat-notif")
-shot("24-salawat-notif.png"); swipe_up(1.6); shot("25-final.png")
+find_in_tools(["التسبيح","السبحة","سبحة"],"tasbih")
+shot("22-tasbih.png")
+for _ in range(4): tap(540,1500,0.6)
+
+# 6) Settings (tile 657,1226) -> inner الإعدادات -> salawat notifications
+nav("tools"); tap(657,1226,2.2); shot("23-settings.png")
+tap(893,551,2.2)  # inner settings tile from v5 dump
+shot("23b-settings-inner.png")
+tap_text(["إشعارات الصلاة على النبي","الصلاة على النبي","إشعارات"],wait=2.2,scrolls=4,label="salawat-notif")
+shot("24-salawat-notif.png"); swipe_up(1.4); shot("25-final.png")
 
 sh("adb","shell","pkill","-INT","screenrecord"); time.sleep(3)
 sh("adb","pull","/sdcard/tour3min.mp4","tour3min.mp4")
