@@ -1,0 +1,53 @@
+name: record-zad-tour
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/record-tour.yml'
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download APK
+        run: curl -L -o zad.apk https://github.com/heshamnet28-dotcom/zad-aldhakireen-app/releases/latest/download/zad-aldhakireen.apk && ls -lh zad.apk
+      - name: Run emulator and record
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r zad.apk
+            adb shell pm grant com.zad.dhakireen android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n com.zad.dhakireen/.MainActivity || adb shell monkey -p com.zad.dhakireen -c android.intent.category.LAUNCHER 1
+            sleep 8
+            adb exec-out screencap -p > shot1.png
+            adb shell uiautomator dump /sdcard/ui1.xml && adb pull /sdcard/ui1.xml ui1.xml || true
+            adb shell screenrecord --time-limit 55 /sdcard/tour.mp4 &
+            sleep 3
+            adb shell input swipe 540 1600 540 700 600
+            sleep 3
+            adb shell input swipe 540 700 540 1600 600
+            sleep 3
+            adb exec-out screencap -p > shot2.png
+            sleep 45
+            adb pull /sdcard/tour.mp4 tour.mp4 || true
+            ls -lh
+      - name: Upload recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zad-tour
+          path: |
+            tour.mp4
+            shot1.png
+            shot2.png
+            ui1.xml
+          if-no-files-found: warn
