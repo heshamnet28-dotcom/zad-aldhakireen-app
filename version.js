@@ -8,9 +8,11 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
       if (!d) return;
-      var m = /([0-9]+.[0-9]+(?:.[0-9]+)?)/.exec(d.tag_name || d.name || '');
-      if (!m) return;
-      el.textContent = el.textContent.replace(/[0-9]+.[0-9]+(?:.[0-9]+)?/, m[1]);
+      var tag = String(d.tag_name || d.name || '');
+      var latest = tag.match(/[0-9][0-9.]*/);
+      var current = el.textContent.match(/[0-9][0-9.]*/);
+      if (!latest || !current) return;
+      el.textContent = el.textContent.replace(current[0], latest[0]);
       document.documentElement.setAttribute('data-ver-src', 'github');
     })
     .catch(function () {});
