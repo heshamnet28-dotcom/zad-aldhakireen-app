@@ -2,38 +2,55 @@
 set -x
 cat > tap.py <<'PY'
 import subprocess, sys, time, xml.etree.ElementTree as ET, re
-def dump(name):
+def dump(name="cur.xml"):
     subprocess.run(["adb","shell","uiautomator","dump","/sdcard/ui.xml"],capture_output=True)
     subprocess.run(["adb","pull","/sdcard/ui.xml",name],capture_output=True)
     try: return ET.parse(name)
     except Exception: return None
-def center(bounds):
-    m=re.findall(r'\d+',bounds); x1,y1,x2,y2=map(int,m); return (x1+x2)//2,(y1+y2)//2
-def tap_text(texts, name="cur.xml"):
-    t=dump(name)
-    if t is None: return False
+def center(b):
+    m=re.findall(r'\d+',b); x1,y1,x2,y2=map(int,m); return (x1+x2)//2,(y1+y2)//2
+def find(texts):
+    t=dump()
+    if t is None: return None
+    best=None
     for txt in texts:
         for n in t.iter('node'):
             v=(n.get('text') or '')+' '+(n.get('content-desc') or '')
             if txt in v and n.get('bounds'):
                 x,y=center(n.get('bounds'))
-                print("TAP",txt,x,y); subprocess.run(["adb","shell","input","tap",str(x),str(y)]); time.sleep(3); return True
+                if 150<y<2250: return (txt,x,y)
+    return None
+def tap_xy(x,y): subprocess.run(["adb","shell","input","tap",str(x),str(y)]); time.sleep(3)
+def tap_text(texts):
+    r=find(texts)
+    if r: print("TAP",r); tap_xy(r[1],r[2]); return True
     print("NOTFOUND",texts); return False
-def tap_switch(name="cur.xml"):
-    t=dump(name)
-    if t is None: return False
-    for n in t.iter('node'):
-        if n.get('checkable')=='true' and n.get('checked')=='false':
-            x,y=center(n.get('bounds')); print("SWITCH",x,y)
-            subprocess.run(["adb","shell","input","tap",str(x),str(y)]); time.sleep(2); return True
+def tap_search(texts):
+    for attempt in range(5):
+        r=find(texts)
+        if r: print("TAP",r); tap_xy(r[1],r[2]); return True
+        subprocess.run(["adb","shell","input","swipe","540","1700","540","700","500"]); time.sleep(2)
+    for attempt in range(5):
+        subprocess.run(["adb","shell","input","swipe","540","700","540","1700","500"]); time.sleep(1)
+        r=find(texts)
+        if r: print("TAP",r); tap_xy(r[1],r[2]); return True
+    print("NOTFOUND-SEARCH",texts); return False
+def switch():
+    t=dump()
+    if t:
+        for n in t.iter('node'):
+            if n.get('checkable')=='true' and n.get('checked')=='false':
+                x,y=center(n.get('bounds')); tap_xy(x,y); return True
     return False
 def shot(name):
+    dump(name.replace('.png','.xml'))
     with open(name,'wb') as f: subprocess.run(["adb","exec-out","screencap","-p"],stdout=f)
 if __name__=='__main__':
-    cmd=sys.argv[1]
-    if cmd=='tap': tap_text(sys.argv[2:])
-    elif cmd=='switch': tap_switch()
-    elif cmd=='dump': dump(sys.argv[2]); shot(sys.argv[2].replace('.xml','.png'))
+    c=sys.argv[1]
+    if c=='tap': tap_text(sys.argv[2:])
+    elif c=='search': tap_search(sys.argv[2:])
+    elif c=='switch': switch()
+    elif c=='shot': shot(sys.argv[2])
 PY
 adb install -r zad.apk
 adb shell pm grant com.zad.dhakireen android.permission.POST_NOTIFICATIONS || true
@@ -41,29 +58,47 @@ adb shell pm grant com.zad.dhakireen android.permission.ACCESS_FINE_LOCATION || 
 adb shell pm grant com.zad.dhakireen android.permission.ACCESS_COARSE_LOCATION || true
 adb shell monkey -p com.zad.dhakireen -c android.intent.category.LAUNCHER 1
 sleep 8
-python3 tap.py dump s0.xml
 python3 tap.py tap "العربية"
 python3 tap.py tap "متابعة"
-python3 tap.py dump s1.xml
 python3 tap.py tap "السماح بتحديد الموقع"
-python3 tap.py dump s2.xml
 python3 tap.py tap "السماح بالتنبيهات"
-python3 tap.py dump s3.xml
 python3 tap.py switch
-python3 tap.py dump s4.xml
 adb shell input keyevent 4
 sleep 3
-for i in 5 6 7 8 9 10 11 12; do python3 tap.py dump s$i.xml; python3 tap.py tap "متابعة" "ابدأ" "البدء" "التالي" "إنهاء" "تم" "دخول التطبيق" || true; sleep 2; done
-python3 tap.py dump home1.xml
-adb shell input swipe 540 1700 540 700 600
+for i in 1 2 3 4 5 6; do python3 tap.py tap "متابعة" "ابدأ" "البدء" "التالي" "إنهاء" "دخول التطبيق"; sleep 1; done
+python3 tap.py shot home.png
+section () {
+  echo "SECTION $1"
+  python3 tap.py search "$1" "$2"
+  sleep 4
+  python3 tap.py shot "sec-$3.png"
+  adb shell input swipe 540 1700 540 700 600; sleep 3
+  adb shell input swipe 540 1700 540 700 600; sleep 3
+  adb shell input keyevent 4; sleep 3
+  adb shell monkey -p com.zad.dhakireen -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2
+}
+# Part 1
+adb shell screenrecord --time-limit 170 /sdcard/part1.mp4 &
+sleep 2
+sleep 4
+adb shell input swipe 540 1700 540 700 600; sleep 3
+adb shell input swipe 540 700 540 1700 600; sleep 3
+section "المصحف" "القرآن الكريم" mushaf
+section "الأذكار" "أذكار" adhkar
+section "مواقيت الصلاة" "الصلاة" prayer
 sleep 3
-python3 tap.py dump home2.xml
-adb shell input swipe 540 1700 540 700 600
-sleep 3
-python3 tap.py dump home3.xml
-ls -lh
-git config user.email "tour@local"; git config user.name "tour"
-git checkout -B tour-result
-git add -f *.png *.xml *.mp4 2>/dev/null || true
-git commit -m "Tour result $(date +%s)" || true
-git push -f origin tour-result || true
+adb shell pkill -INT screenrecord; sleep 3
+adb pull /sdcard/part1.mp4 part1.mp4 || true
+# Part 2
+adb shell screenrecord --time-limit 170 /sdcard/part2.mp4 &
+sleep 2
+section "القبلة" "بوصلة القبلة" qibla
+section "المكتبة" "الموسوعة" library
+section "الأطفال" "ركن الأطفال" kids
+section "أسماء الله" "الأسماء الحسنى" names
+section "الإعدادات" "الضبط" settings
+sleep 4
+adb shell pkill -INT screenrecord; sleep 3
+adb pull /sdcard/part2.mp4 part2.mp4 || true
+python3 tap.py shot final.png
+ls -lh *.mp4 *.png *.xml
