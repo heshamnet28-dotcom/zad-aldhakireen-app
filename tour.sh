@@ -62,3 +62,8 @@ adb shell input swipe 540 1700 540 700 600
 sleep 3
 python3 tap.py dump home3.xml
 ls -lh
+git config user.email "tour@local"; git config user.name "tour"
+git checkout -B tour-result
+git add -f *.png *.xml *.mp4 2>/dev/null || true
+git commit -m "Tour result $(date +%s)" || true
+git push -f origin tour-result || true
