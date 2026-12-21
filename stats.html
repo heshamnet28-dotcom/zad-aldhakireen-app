@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إحصائيات صفحة زاد الذاكرين</title>
+<style>
+  :root{--gold:#d8b457;--gold2:#f0d68a;--cream:#f4e9cd;--ink:#08210f}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(700px 400px at 85% -12%,rgba(216,180,87,.16),transparent 62%),linear-gradient(180deg,#0a2b19,#08210f 78%);min-height:100vh;color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:28px 16px 48px}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:22px;color:var(--gold2);margin:0 0 6px;text-align:center}
+  .sub{text-align:center;color:#a9bfa5;font-size:13px;margin:0 0 24px}
+  .orn{display:block;margin:12px auto 22px;width:132px;height:14px;color:var(--gold)}
+  .cards{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:22px}
+  @media(min-width:560px){.cards{grid-template-columns:repeat(3,1fr)}}
+  .card{background:#0b2c1a;border:1px solid rgba(216,180,87,.45);border-radius:14px;padding:16px 14px;text-align:center}
+  .card .k{font-size:13px;color:#cbb37a;margin-bottom:8px}
+  .card .v{font-size:30px;font-weight:700;color:var(--gold2);line-height:1.1}
+  .card .v small{font-size:13px;font-weight:400;color:#a9bfa5}
+  h2{font-size:15px;color:var(--gold2);margin:22px 0 10px}
+  table{width:100%;border-collapse:collapse;background:#0b2c1a;border:1px solid rgba(216,180,87,.35);border-radius:12px;overflow:hidden}
+  th,td{padding:11px 12px;font-size:14px;text-align:right;border-bottom:1px solid rgba(216,180,87,.18)}
+  th{color:#cbb37a;font-weight:600;font-size:12.5px}
+  tr:last-child td{border-bottom:0}
+  td.n{color:var(--gold2);font-weight:700;font-variant-numeric:tabular-nums}
+  .bar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:22px;flex-wrap:wrap}
+  button{background:linear-gradient(180deg,#f2da93,#d7b055 55%,#bb9330);color:#241903;border:0;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .stamp{color:#8fa98b;font-size:12px;margin:0}
+  .note{color:#8fa98b;font-size:12px;line-height:1.9;margin-top:22px;text-align:center}
+  .err{color:#f0b3a0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>إحصائيات صفحة زاد الذاكرين</h1>
+  <p class="sub">أرقام حقيقية من صفحة الهبوط — بدون كوكيز وبدون أي بيانات شخصية</p>
+  <svg class="orn" viewBox="0 0 132 14" fill="none" aria-hidden="true"><path d="M0 7h48M84 7h48" stroke="currentColor" stroke-width="1.2"/><path d="M66 1.5 71.5 7 66 12.5 60.5 7 66 1.5Z" stroke="currentColor" stroke-width="1.2"/><circle cx="54" cy="7" r="2" fill="currentColor"/><circle cx="78" cy="7" r="2" fill="currentColor"/></svg>
+
+  <div class="cards">
+    <div class="card"><div class="k">مرات فتح الصفحة</div><div class="v" id="v-views">—</div></div>
+    <div class="card"><div class="k">نقرات تحميل التطبيق</div><div class="v" id="v-downloads">—</div></div>
+    <div class="card"><div class="k">نسبة من فتح الصفحة للتحميل</div><div class="v" id="v-rate">—</div></div>
+  </div>
+
+  <h2>نقرات شارات المنصات</h2>
+  <table>
+    <thead><tr><th>المنصة</th><th>النقرات</th></tr></thead>
+    <tbody id="badges">
+      <tr><td>Fazier</td><td class="n" data-k="badge-fazier">—</td></tr>
+      <tr><td>What’s New Today</td><td class="n" data-k="badge-whatisnew">—</td></tr>
+      <tr><td>Spot Startups</td><td class="n" data-k="badge-spotstartups">—</td></tr>
+      <tr><td>LaunchRanked</td><td class="n" data-k="badge-launchranked">—</td></tr>
+      <tr><td>LaunchOnIt</td><td class="n" data-k="badge-launchonit">—</td></tr>
+    </tbody>
+  </table>
+
+  <div class="bar">
+    <button id="refresh" type="button">تحديث الأرقام</button>
+    <p class="stamp" id="stamp"></p>
+  </div>
+
+  <p class="note">
+    الصفحة دي مش مربوطة بصفحة الهبوط ومش مفهرسة في جوجل.<br>
+    العدّاد بيزود رقم واحد لكل فتح صفحة أو ضغطة تحميل، ومفيش أي كوكيز أو تعريف للزائر.<br>
+    الأرقام ممكن تتأخر دقيقة أو دقيقتين لحد ما تتحدث.
+  </p>
+</div>
+<script>
+(function(){
+  var BASE='https://abacus.jasoncameron.dev/get/zad-landing-hesham/';
+  function ar(n){ return (n==null?'—':String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];})); }
+  function get(k){
+    return fetch(BASE+k,{cache:'no-store'}).then(function(r){ if(r.status===404) return {value:0}; return r.ok?r.json():null; })
+      .then(function(j){ return j&&typeof j.value==='number'?j.value:null; }).catch(function(){ return null; });
+  }
+  function load(){
+    var keys=['views','downloads','badge-fazier','badge-whatisnew','badge-spotstartups','badge-launchranked','badge-launchonit'];
+    Promise.all(keys.map(get)).then(function(vals){
+      var map={}; keys.forEach(function(k,i){ map[k]=vals[i]; });
+      document.getElementById('v-views').textContent=ar(map.views);
+      document.getElementById('v-downloads').textContent=ar(map.downloads);
+      var rate='—';
+      if(typeof map.views==='number'&&map.views>0&&typeof map.downloads==='number'){
+        rate=ar(Math.round(map.downloads/map.views*100))+'٪';
+      }
+      document.getElementById('v-rate').textContent=rate;
+      var cells=document.querySelectorAll('#badges td[data-k]');
+      for(var i=0;i<cells.length;i++){ cells[i].textContent=ar(map[cells[i].getAttribute('data-k')]); }
+      var t=new Date();
+      document.getElementById('stamp').textContent='آخر تحديث: '+t.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+      if(typeof map.views!=='number'){ document.getElementById('stamp').classList.add('err'); document.getElementById('stamp').textContent='تعذّر جلب الأرقام دلوقتي — جرّب تحديث.'; }
+    });
+  }
+  document.getElementById('refresh').addEventListener('click',load);
+  load();
+})();
+</script>
+</body>
+</html>

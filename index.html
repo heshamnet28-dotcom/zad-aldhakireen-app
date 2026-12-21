@@ -764,5 +764,23 @@ document.documentElement.classList.add('js');
   });
 })();
 </script>
+<script>/* privacy-friendly counters: no cookies, no personal data, fire-and-forget */
+(function(){
+  var B='https://abacus.jasoncameron.dev/hit/zad-landing-hesham/';
+  function hit(n){ try{ fetch(B+n,{mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){}); }catch(e){} }
+  function later(f){ if(window.requestIdleCallback){ requestIdleCallback(f,{timeout:2500}); } else { setTimeout(f,1500); } }
+  later(function(){ hit('views'); });
+  document.addEventListener('click',function(e){
+    var el=e.target; if(!el||!el.closest) return;
+    var a=el.closest('a'); if(!a) return;
+    var h=a.getAttribute('href')||'';
+    if(/zad-aldhakireen\.apk/i.test(h)){ hit('downloads'); return; }
+    if(a.closest('.fbadge')){
+      var host=(h.split('//')[1]||'').split('/')[0].replace(/^www\./,'');
+      var k=host.split('.')[0];
+      if(k) hit('badge-'+k);
+    }
+  },true);
+})();</script>
 </body>
 </html>
