@@ -222,7 +222,11 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
 footer a{color:#e4efe0;text-decoration:none;display:inline-flex;align-items:center;min-height:36px;font-size:13.5px}
 footer a:hover{color:var(--gold2);text-decoration:underline;text-underline-offset:4px}
 /* fazier badge */
-.fbadge{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin:20px 0 10px}
+.fbadges{display:flex;flex-direction:column;align-items:center;margin:28px 0 24px}
+.fbadges .orn{width:132px;height:14px;margin:0}
+.fbtitle{font-size:15px;color:var(--gold2);font-weight:600;margin:24px 0 12px;text-align:center}
+.fbadge{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin:0}
+.fbadges .orn:last-of-type{margin-top:24px}
 .fbadge a{display:block;min-height:0;line-height:0;text-decoration:none}
 .fbadge img{display:block;border:0}
 .fbadge a:first-child img{width:103px;height:44px}
@@ -634,7 +638,12 @@ section{padding:19px 0}
         </ul>
       </div>
     </div>
-    <div class="fbadge"><a href="https://fazier.com" target="_blank"><img src="https://fazier.com/api/v1//public/badges/embed-badge-launched.svg" alt="Launched on Fazier" /></a><a href="https://whatisnew.today/p/product-5?ref=badge"><img src="https://whatisnew.today/badge/product-5.svg?theme=dark" alt="زاد الذاكرين on What’s New Today" width="172" height="40"></a></div>
+        <div class="fbadges">
+      <svg class="orn" viewBox="0 0 132 14" fill="none" aria-hidden="true"><path d="M0 7h48M84 7h48" stroke="currentColor" stroke-width="1.2"/><path d="M66 1.5 71.5 7 66 12.5 60.5 7 66 1.5Z" stroke="currentColor" stroke-width="1.2"/><circle cx="54" cy="7" r="2" fill="currentColor"/><circle cx="78" cy="7" r="2" fill="currentColor"/></svg>
+      <p class="fbtitle">موجودين على</p>
+      <div class="fbadge"><a href="https://fazier.com" target="_blank"><img src="https://fazier.com/api/v1//public/badges/embed-badge-launched.svg" alt="Launched on Fazier" /></a><a href="https://whatisnew.today/p/product-5?ref=badge"><img src="https://whatisnew.today/badge/product-5.svg?theme=dark" alt="زاد الذاكرين on What’s New Today" width="172" height="40"></a></div>
+      <svg class="orn" viewBox="0 0 132 14" fill="none" aria-hidden="true"><path d="M0 7h48M84 7h48" stroke="currentColor" stroke-width="1.2"/><path d="M66 1.5 71.5 7 66 12.5 60.5 7 66 1.5Z" stroke="currentColor" stroke-width="1.2"/><circle cx="54" cy="7" r="2" fill="currentColor"/><circle cx="78" cy="7" r="2" fill="currentColor"/></svg>
+    </div>
     <div class="fbottom">
       <p>© ٢٠٢٦ زاد الذاكرين — صُنع كصدقة جارية. مجاني ومش بيجمع أي بيانات.</p>
       <p class="hash">بصمة الملف (SHA-256) للإصدار 1.0.39: <code>5fa3299c110318896bfd3bf7c7bfbf12a055fce4096545adb5bfaf05282557b0</code></p>
