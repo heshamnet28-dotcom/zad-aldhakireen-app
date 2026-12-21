@@ -30,6 +30,11 @@
   .stamp{color:#8fa98b;font-size:12px;margin:0}
   .note{color:#8fa98b;font-size:12px;line-height:1.9;margin-top:22px;text-align:center}
   .err{color:#f0b3a0}
+  .cards.two{grid-template-columns:1fr 1fr;margin-bottom:14px}
+  .cards.two .card .v{font-size:26px}
+  .hint{color:#8fa98b;font-size:12px;margin:0 0 10px;line-height:1.7}
+  .msg{color:#cbb37a;font-size:13.5px;background:#0b2c1a;border:1px dashed rgba(216,180,87,.45);border-radius:12px;padding:16px 14px;text-align:center;margin:0}
+  #ghwrap[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -55,6 +60,22 @@
       <tr><td>LaunchOnIt</td><td class="n" data-k="badge-launchonit">—</td></tr>
     </tbody>
   </table>
+
+  <h2>تحميلات التطبيق من جيتهب</h2>
+  <p class="hint">أرقام رسمية من صفحة إصدارات التطبيق على جيتهب — بتتحدّث لوحدها كل ما حد ينزّل نسخة.</p>
+  <div id="gh-fail" class="msg" hidden>الأرقام مش متاحة دلوقتي</div>
+  <div id="ghwrap">
+    <div class="cards two">
+      <div class="card"><div class="k">إجمالي التحميلات (كل الإصدارات)</div><div class="v" id="gh-total">—</div></div>
+      <div class="card"><div class="k">تحميلات الإصدار الحالي <span id="gh-cur-ver"></span></div><div class="v" id="gh-cur">—</div></div>
+    </div>
+    <table>
+      <thead><tr><th>الإصدار</th><th>تاريخ النشر</th><th>التحميلات</th></tr></thead>
+      <tbody id="gh-rows">
+        <tr><td colspan="3" class="n">…</td></tr>
+      </tbody>
+    </table>
+  </div>
 
   <div class="bar">
     <button id="refresh" type="button">تحديث الأرقام</button>
@@ -93,8 +114,46 @@
       if(typeof map.views!=='number'){ document.getElementById('stamp').classList.add('err'); document.getElementById('stamp').textContent='تعذّر جلب الأرقام دلوقتي — جرّب تحديث.'; }
     });
   }
-  document.getElementById('refresh').addEventListener('click',load);
-  load();
+
+  var GH='https://api.github.com/repos/heshamnet28-dotcom/zad-aldhakireen-app/releases?per_page=100';
+  function apkCount(rel){
+    var n=0, a=rel.assets||[];
+    for(var i=0;i<a.length;i++){ if(/\.apk$/i.test(a[i].name||'')) n+=(a[i].download_count||0); }
+    return n;
+  }
+  function ghDate(iso){
+    try{ return new Date(iso).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}); }
+    catch(e){ return '—'; }
+  }
+  function ghFail(){
+    document.getElementById('ghwrap').hidden=true;
+    document.getElementById('gh-fail').hidden=false;
+  }
+  function loadGh(){
+    var fail=document.getElementById('gh-fail'), wrap=document.getElementById('ghwrap');
+    fail.hidden=true; wrap.hidden=false;
+    return fetch(GH,{cache:'no-store',headers:{'Accept':'application/vnd.github+json'}})
+      .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
+      .then(function(list){
+        if(!list||!list.length){ ghFail(); return; }
+        var rels=list.filter(function(r){ return !r.draft; });
+        if(!rels.length){ ghFail(); return; }
+        rels.sort(function(a,b){ return new Date(b.published_at||b.created_at)-new Date(a.published_at||a.created_at); });
+        var total=0, rows='';
+        for(var i=0;i<rels.length;i++){
+          var c=apkCount(rels[i]); total+=c;
+          rows+='<tr><td>'+String(rels[i].tag_name||'').replace(/^v/i,'')+'</td><td>'+ghDate(rels[i].published_at||rels[i].created_at)+'</td><td class="n">'+ar(c)+'</td></tr>';
+        }
+        document.getElementById('gh-total').textContent=ar(total);
+        var cur=rels[0];
+        document.getElementById('gh-cur').textContent=ar(apkCount(cur));
+        document.getElementById('gh-cur-ver').textContent='('+String(cur.tag_name||'').replace(/^v/i,'')+')';
+        document.getElementById('gh-rows').innerHTML=rows;
+      })
+      .catch(function(){ ghFail(); });
+  }
+  document.getElementById('refresh').addEventListener('click',function(){ load(); loadGh(); });
+  load(); loadGh();
 })();
 </script>
 </body>
