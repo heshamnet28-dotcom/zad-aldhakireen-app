@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://heshamnet28-dotcom.github.io/zad-aldhakireen-app/sitemap.xml
